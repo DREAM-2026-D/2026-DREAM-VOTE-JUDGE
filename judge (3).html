@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#00b496">
+<title>DREAM 투표</title>
+<script>
+// 카카오톡 인앱브라우저 감지 → 외부 브라우저로 강제 이동
+(function(){
+  var ua = navigator.userAgent || '';
+  var isKakao = /KAKAOTALK/i.test(ua);
+  if(!isKakao) return;
+  var url = location.href;
+  // Android: intent scheme으로 크롬 강제 실행
+  if(/Android/i.test(ua)){
+    location.href = 'intent://'+url.replace(/https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';
+    return;
+  }
+  // iOS: 카카오톡은 location.href 변경으로 Safari 못 열어서
+  // 페이지 자체를 "Safari로 열기" 안내 화면으로 교체
+  document.write(
+    '<html><head><meta charset="UTF-8">'
+    +'<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
+    +'<style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}'
+    +'body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#e0f8f3,#edfaf7);font-family:-apple-system,sans-serif;padding:24px;text-align:center}'
+    +'.box{background:#fff;border:1px solid rgba(0,180,150,.28);border-radius:24px;padding:36px 24px;box-shadow:0 8px 32px rgba(0,140,110,.12);max-width:340px;width:100%}'
+    +'.ico{font-size:3rem;margin-bottom:16px}'
+    +'h2{font-size:1.2rem;font-weight:800;color:#005f50;margin-bottom:10px}'
+    +'p{font-size:14px;color:#6b9990;line-height:1.8;margin-bottom:22px}'
+    +'.steps{text-align:left;background:#f4faf8;border-radius:12px;padding:14px 16px;margin-bottom:22px;font-size:13px;color:#0c2822;line-height:2}'
+    +'.copy-btn{width:100%;padding:14px;background:linear-gradient(135deg,#00b496,#008f78);color:#fff;border:none;border-radius:11px;font-size:15px;font-weight:800;font-family:inherit;cursor:pointer;margin-bottom:10px}'
+    +'.url-box{background:#f4faf8;border:1.5px solid rgba(0,180,150,.28);border-radius:9px;padding:10px 12px;font-size:12px;color:#008f78;word-break:break-all;font-weight:600}'
+    +'</style></head><body>'
+    +'<div class="box">'
+    +'<div class="ico">🌐</div>'
+    +'<h2>외부 브라우저에서 열어주세요</h2>'
+    +'<p>카카오톡 브라우저에서는<br>투표 기능이 동작하지 않습니다</p>'
+    +'<div class="steps">1️⃣ 아래 주소 복사 버튼을 누르세요<br>2️⃣ Safari 또는 Chrome을 여세요<br>3️⃣ 주소창에 붙여넣기 후 이동</div>'
+    +'<button class="copy-btn" onclick="copyUrl()">📋 주소 복사하기</button>'
+    +'<div class="url-box" id="urlbox">'+url+'</div>'
+    +'</div>'
+    +'<script>function copyUrl(){navigator.clipboard.writeText("'+url+'").then(function(){var b=document.querySelector(".copy-btn");b.textContent="✅ 복사됐어요! Safari에서 열어주세요";b.style.background="#4ade80";}).catch(function(){document.getElementById("urlbox").select&&document.getElementById("urlbox").select();alert("위 주소를 복사해서 Safari로 접속해주세요");})}<\/script>'
+    +'</body></html>'
+  );
+  document.close();
+})();
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --teal:#00b496;--teal2:#008f78;--teal3:#005f50;
+  --lt:rgba(0,180,150,.10);--bd:rgba(0,180,150,.28);
+  --bg:#edfaf7;--card:#fff;--card2:#f4faf8;
+  --txt:#0c2822;--muted:#6b9990;--dim:#b0cfc9;
+  --blue:#3b82f6;--blue-lt:rgba(59,130,246,.09);--red:#e05050;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px)
+}
+html,body{height:100%;overflow-x:hidden;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Malgun Gothic",sans-serif;color:var(--txt);-webkit-font-smoothing:antialiased}
+
+/* ── 화면 전환 ── */
+.scr{display:none;min-height:100dvh;flex-direction:column}
+.scr.on{display:flex}
+
+/* ── 공통 버튼 ── */
+.btn{display:flex;align-items:center;justify-content:center;padding:14px 20px;border-radius:11px;border:none;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;width:100%;touch-action:manipulation;-webkit-appearance:none;transition:transform .1s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.bt{background:linear-gradient(135deg,var(--teal),var(--teal2));color:#fff}
+
+/* ── 토스트 ── */
+.toast{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--teal3);color:#fff;padding:10px 22px;border-radius:30px;font-size:13px;font-weight:700;z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;box-shadow:0 6px 24px rgba(0,80,60,.35)}
+
+/* ── 로딩 ── */
+#s-load{align-items:center;justify-content:center;gap:16px;background:linear-gradient(160deg,#e0f8f3,#edfaf7)}
+.spin{width:48px;height:48px;border:4px solid var(--bd);border-top-color:var(--teal);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.load-t{font-size:14px;color:var(--muted);font-weight:600;text-align:center;padding:0 24px;line-height:1.7}
+
+/* ── 비밀번호 화면 ── */
+#s-pw{align-items:center;justify-content:center;padding:calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));background:linear-gradient(160deg,#e0f8f3,#edfaf7 60%)}
+.pwc{width:100%;max-width:360px;background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:30px 22px;text-align:center;box-shadow:0 8px 32px rgba(0,140,110,.12);animation:up .4s ease}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.pwc .logo-box{width:70px;height:70px;border-radius:15px;border:2px solid var(--bd);background:var(--card2);margin:0 auto 13px;display:flex;align-items:center;justify-content:center;font-size:2rem}
+.pwc h2{font-size:1.2rem;font-weight:800;color:var(--teal3);margin-bottom:5px}
+.pwc p{font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:18px}
+.pw-inp{width:100%;padding:15px;background:var(--card2);border:2px solid var(--bd);border-radius:13px;font-size:1.5rem;font-weight:800;text-align:center;outline:none;-webkit-appearance:none;letter-spacing:5px;font-family:monospace;color:var(--teal2);margin-bottom:8px;transition:border .2s}
+.pw-inp:focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(0,180,150,.09)}
+.pw-inp::placeholder{font-size:1rem;letter-spacing:1px;color:var(--dim)}
+.pw-err{font-size:13px;color:var(--red);min-height:20px;font-weight:600;margin-bottom:10px}
+
+/* ── 이름 입력 ── */
+#s-name{align-items:center;justify-content:center;padding:calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));background:linear-gradient(160deg,#e0f8f3,#edfaf7 60%)}
+.ec{width:100%;max-width:360px;background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:30px 22px;box-shadow:0 8px 32px rgba(0,140,110,.12);animation:up .4s ease}
+.ec .logo-box{width:60px;height:60px;border-radius:13px;border:2px solid var(--bd);background:var(--card2);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:1.8rem}
+.ec h2{font-size:1.2rem;font-weight:800;text-align:center;color:var(--teal3);margin-bottom:5px}
+.ec p{font-size:13px;color:var(--muted);text-align:center;line-height:1.7;margin-bottom:16px}
+.nm-inp{width:100%;padding:13px 14px;background:var(--card2);border:1.5px solid var(--bd);border-radius:10px;font-size:16px;font-family:inherit;color:var(--txt);outline:none;-webkit-appearance:none;margin-bottom:12px;transition:border .2s}
+.nm-inp:focus{border-color:var(--teal);background:#fff;box-shadow:0 0 0 3px rgba(0,180,150,.09)}
+.nm-inp::placeholder{color:var(--dim)}
+
+/* ── 대기 화면 ── */
+#s-wait{align-items:center;justify-content:center;padding:calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));background:linear-gradient(160deg,#e0f8f3,#edfaf7 60%)}
+.wc{width:100%;max-width:360px;background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:38px 26px;text-align:center;box-shadow:0 6px 26px rgba(0,140,110,.10)}
+.rw{width:88px;height:88px;margin:0 auto 18px;position:relative;display:flex;align-items:center;justify-content:center}
+.rw::before,.rw::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--teal);animation:rip 2s ease-out infinite}
+.rw::after{animation-delay:.75s;opacity:.4}
+@keyframes rip{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.rw-logo{font-size:2.2rem}
+.wc h2{font-size:1.1rem;font-weight:800;color:var(--teal3);margin-bottom:6px}
+.wc p{font-size:13px;color:var(--muted);line-height:1.7}
+.nm-pill{display:inline-block;background:var(--lt);border:1px solid var(--bd);color:var(--teal2);padding:5px 15px;border-radius:20px;font-size:13px;font-weight:700;margin-top:13px}
+
+/* ── 투표 화면 ── */
+#s-vote{background:var(--bg);justify-content:flex-start}
+.vh{background:linear-gradient(120deg,#00c9a7,#00b496 55%,#008f78);padding:calc(13px + var(--safe-top)) 15px 13px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 14px rgba(0,140,100,.25)}
+.vh-logo{width:36px;height:36px;border-radius:9px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.vhi{flex:1}
+.vht{color:#fff;font-size:13px;font-weight:800}
+.vhs{color:rgba(255,255,255,.8);font-size:11px;margin-top:1px}
+.live-t{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:20px;padding:4px 10px;font-size:11px;font-weight:700}
+.live-t .d{width:6px;height:6px;border-radius:50%;background:#fff;animation:bld 1s infinite}
+@keyframes bld{0%,100%{opacity:1}50%{opacity:.3}}
+
+.vbody{flex:1;display:flex;flex-direction:column;padding:16px 14px calc(16px + var(--safe-bottom))}
+.vins{font-size:15px;font-weight:800;color:var(--teal3);margin-bottom:3px}
+.vsub{font-size:12px;color:var(--muted);margin-bottom:14px}
+
+/* ── 투표 버튼 레이아웃 ── */
+.vbtns{display:flex;flex-direction:column;gap:12px;flex:1}
+.vbtns.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+
+/* ── 투표 버튼 ── */
+.vbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;padding:26px 16px;border-radius:20px;border:2.5px solid var(--bd);background:var(--card);cursor:pointer;transition:all .18s;font-family:inherit;box-shadow:0 2px 12px rgba(0,140,110,.07);touch-action:manipulation;-webkit-appearance:none;position:relative;overflow:hidden}
+.vbtns.grid2 .vbtn{padding:20px 10px}
+.vbtn:not(:disabled):active{transform:scale(.96)}
+.vbtn:disabled{opacity:.32;cursor:not-allowed}
+.vbtn.sel{border-width:3px}
+.vbtn .vn{font-size:2.6rem;font-weight:800;line-height:1;margin-bottom:5px}
+.vbtns.grid2 .vbtn .vn{font-size:2rem}
+.vbtn .vnm{font-size:1.15rem;font-weight:800;color:var(--txt);letter-spacing:-.2px}
+.vbtns.grid2 .vbtn .vnm{font-size:.95rem}
+.vbtn .vsu{font-size:11px;color:var(--muted);margin-top:4px}
+.vbtn .vbadge{position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;display:none}
+
+/* 색상 테마 */
+.c1 .vn{background:linear-gradient(135deg,#00b496,#005f50);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c1.sel{background:rgba(0,180,150,.08);border-color:#00b496}.c1 .vbadge{background:#00b496}
+.c2 .vn{background:linear-gradient(135deg,#3b82f6,#1d4ed8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c2.sel{background:rgba(59,130,246,.08);border-color:#3b82f6}.c2 .vbadge{background:#3b82f6}
+.c3 .vn{background:linear-gradient(135deg,#f59e0b,#d97706);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c3.sel{background:rgba(245,158,11,.08);border-color:#f59e0b}.c3 .vbadge{background:#f59e0b}
+.c4 .vn{background:linear-gradient(135deg,#ef4444,#b91c1c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c4.sel{background:rgba(239,68,68,.08);border-color:#ef4444}.c4 .vbadge{background:#ef4444}
+.c5 .vn{background:linear-gradient(135deg,#8b5cf6,#6d28d9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c5.sel{background:rgba(139,92,246,.08);border-color:#8b5cf6}.c5 .vbadge{background:#8b5cf6}
+.c6 .vn{background:linear-gradient(135deg,#10b981,#047857);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c6.sel{background:rgba(16,185,129,.08);border-color:#10b981}.c6 .vbadge{background:#10b981}
+.c7 .vn{background:linear-gradient(135deg,#ec4899,#be185d);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c7.sel{background:rgba(236,72,153,.08);border-color:#ec4899}.c7 .vbadge{background:#ec4899}
+.c8 .vn{background:linear-gradient(135deg,#6366f1,#4338ca);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.c8.sel{background:rgba(99,102,241,.08);border-color:#6366f1}.c8 .vbadge{background:#6366f1}
+
+/* ── 확정 버튼 ── */
+.confirm-bar{padding:0 0 calc(6px + var(--safe-bottom));display:none}
+
+/* ── 완료 화면 ── */
+#s-done{align-items:center;justify-content:center;padding:calc(24px + var(--safe-top)) 16px calc(24px + var(--safe-bottom));background:linear-gradient(160deg,#e0f8f3,#edfaf7 60%)}
+.dc{width:100%;max-width:360px;background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:38px 26px;text-align:center;box-shadow:0 6px 26px rgba(0,140,110,.10);animation:up .4s ease}
+.done-c{width:86px;height:86px;border-radius:50%;background:var(--lt);border:3px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:2.3rem;margin:0 auto 18px;box-shadow:0 0 26px rgba(0,180,150,.18)}
+.dc h2{font-size:1.4rem;font-weight:800;color:var(--teal3);margin-bottom:5px}
+.chose-b{display:inline-block;background:var(--lt);border:2px solid var(--bd);color:var(--teal2);padding:8px 22px;border-radius:12px;font-size:1.05rem;font-weight:800;margin:12px 0;word-break:keep-all}
+.dc-sub{font-size:13px;color:var(--muted);line-height:1.7}
+.nxt{margin-top:16px;padding:12px;background:var(--card2);border-radius:10px;border:1px solid var(--bd);font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px}
+</style>
+</head>
+<body>
+
+<!-- 로딩 -->
+<div id="s-load" class="scr on">
+  <div class="spin"></div>
+  <div class="load-t" id="load-t">연결 중...</div>
+</div>
+
+<!-- 비밀번호 -->
+<div id="s-pw" class="scr">
+  <div class="pwc">
+    <div class="logo-box">🏆</div>
+    <h2>DREAM 심사 투표</h2>
+    <p>관리자에게 받은 비밀번호를<br>입력하세요</p>
+    <input class="pw-inp" type="text" id="pw-in" placeholder="비밀번호" autocomplete="off"
+      inputmode="text" onkeydown="if(event.key==='Enter')checkPw()">
+    <div class="pw-err" id="pw-err"></div>
+    <button class="btn bt" onclick="checkPw()">확인 →</button>
+  </div>
+</div>
+
+<!-- 이름 입력 -->
+<div id="s-name" class="scr">
+  <div class="ec">
+    <div class="logo-box">🎤</div>
+    <h2>심사위원 입장</h2>
+    <p>이름을 입력하고 투표에 참여하세요</p>
+    <input class="nm-inp" type="text" id="nm-in"
+      placeholder="예: 홍길동, 심사위원1..." autocomplete="off"
+      onkeydown="if(event.key==='Enter')doJoin()">
+    <button class="btn bt" onclick="doJoin()">입장하기 →</button>
+  </div>
+</div>
+
+<!-- 대기 -->
+<div id="s-wait" class="scr">
+  <div class="wc">
+    <div class="rw"><span class="rw-logo">🎤</span></div>
+    <h2>무대 진행 중</h2>
+    <p>관리자가 투표를 열면<br>자동으로 화면이 바뀝니다</p>
+    <div class="nm-pill" id="nm-pill">심사위원</div>
+  </div>
+</div>
+
+<!-- 투표 -->
+<div id="s-vote" class="scr">
+  <div class="vh">
+    <div class="vh-logo">🏆</div>
+    <div class="vhi">
+      <div class="vht">DREAM 심사 투표</div>
+      <div class="vhs" id="vjn">심사위원</div>
+    </div>
+    <span class="live-t"><span class="d"></span>LIVE</span>
+  </div>
+  <div class="vbody">
+    <div class="vins" id="v-ins">참가자를 선택하세요</div>
+    <div class="vsub" id="v-sub">탭하여 선택</div>
+    <div class="vbtns" id="vbtns"></div>
+  </div>
+  <div class="confirm-bar" id="confirm-bar" style="padding:0 14px calc(14px + var(--safe-bottom))">
+    <button class="btn bt" id="btn-confirm" onclick="confirmVote()">✓ 투표 확정</button>
+  </div>
+</div>
+
+<!-- 완료 -->
+<div id="s-done" class="scr">
+  <div class="dc">
+    <div class="done-c">✓</div>
+    <h2>투표 완료!</h2>
+    <div class="chose-b" id="chose-b">—</div>
+    <p class="dc-sub">선택하셨습니다</p>
+    <div class="nxt">⏳ 다음 무대 투표를 기다려 주세요</div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script>
+var DB='https://dream-vote-e947f-default-rtdb.asia-southeast1.firebasedatabase.app/vote.json';
+var _cache=null, pollTimer=null, _lastHash='';
+var myName=null, lastRound=-1, voted=false;
+var selected=[];          // 선택된 인덱스 배열
+var curCount=2, curMaxVotes=1;
+var correctPw='', maxJudge=20;
+
+/* ─────────────────────────────────────
+   Firebase
+───────────────────────────────────── */
+function dbRead(){
+  return fetch(DB+'?t='+Date.now(),{cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(s){
+      if(!s||typeof s!=='object')s={};
+      if(s.judgeJoined&&!Array.isArray(s.judgeJoined))
+        s.judgeJoined=Object.values(s.judgeJoined);
+      _cache=s;return s;
+    });
+}
+function dbPut(patch){
+  var body=Object.assign({},_cache,patch);
+  _cache=body;
+  return fetch(DB,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+    .then(function(){return _cache;});
+}
+
+/* ─────────────────────────────────────
+   유틸
+───────────────────────────────────── */
+function toast(msg){
+  var el=document.getElementById('toast');
+  el.textContent=msg;el.style.opacity='1';
+  clearTimeout(el._t);el._t=setTimeout(function(){el.style.opacity='0';},2400);
+}
+function showScr(id){
+  ['s-load','s-pw','s-name','s-wait','s-vote','s-done'].forEach(function(x){
+    document.getElementById(x).className='scr'+(x===id?' on':'');
+  });
+}
+function stateHash(s){
+  if(!s)return'';
+  return[s.isOpen,s.round,s.roundCount,s.roundVotes,
+    JSON.stringify(s.votes||{}),JSON.stringify(s.judgeVoted||{})].join('|');
+}
+
+/* ─────────────────────────────────────
+   비밀번호
+───────────────────────────────────── */
+function checkPw(){
+  var inp=document.getElementById('pw-in').value.trim();
+  var err=document.getElementById('pw-err');
+  if(!correctPw){err.textContent='잠시 후 다시 시도해주세요';return;}
+  if(inp!==correctPw){
+    err.textContent='비밀번호가 틀렸습니다 ✗';
+    document.getElementById('pw-in').style.borderColor='var(--red)';
+    setTimeout(function(){err.textContent='';document.getElementById('pw-in').style.borderColor='';},2000);
+    return;
+  }
+  showScr('s-name');
+}
+
+/* ─────────────────────────────────────
+   입장
+───────────────────────────────────── */
+function doJoin(){
+  var nm=document.getElementById('nm-in').value.trim();
+  if(!nm){toast('이름을 입력해주세요');return;}
+  myName=nm;
+  document.getElementById('nm-pill').textContent=nm;
+  document.getElementById('vjn').textContent=nm;
+  showScr('s-wait');
+  // 입장 등록
+  var joined=(_cache&&Array.isArray(_cache.judgeJoined))?_cache.judgeJoined.slice():[];
+  if(!joined.includes(nm)){
+    if(joined.length>=maxJudge){toast('최대 인원에 도달했습니다');return;}
+    joined.push(nm);
+    dbPut({judgeJoined:joined}).catch(function(e){toast('입장 오류: '+e.message);});
+  }
+  _lastHash='';
+  startPoll();
+}
+
+/* ─────────────────────────────────────
+   폴링
+───────────────────────────────────── */
+function startPoll(){
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(function(){
+    dbRead().then(function(s){
+      if(!myName)return;
+      var h=stateHash(s);
+      if(h!==_lastHash){_lastHash=h;handleState(s);}
+    }).catch(function(){});
+  },1000);
+}
+
+/* ─────────────────────────────────────
+   버튼 렌더
+───────────────────────────────────── */
+var COLORS=['c1','c2','c3','c4','c5','c6','c7','c8'];
+
+function buildButtons(s){
+  var cnt=parseInt(s.roundCount)||2;
+  var maxV=parseInt(s.roundVotes)||1;
+  curCount=cnt; curMaxVotes=maxV;
+  selected=[];
+
+  var container=document.getElementById('vbtns');
+  container.innerHTML='';
+  container.className=cnt>=3?'vbtns grid2':'vbtns';
+
+  for(var i=1;i<=cnt;i++){
+    var nm=s['name'+i]||'참가자 '+i;
+    var btn=document.createElement('button');
+    btn.className='vbtn '+COLORS[(i-1)%COLORS.length];
+    btn.id='vb'+i;
+    var suTxt=maxV===1?'탭하여 투표':'탭하여 선택';
+    btn.innerHTML='<div class="vn">'+i+'</div>'
+      +'<div class="vnm">'+nm+'</div>'
+      +'<div class="vsu">'+suTxt+'</div>'
+      +'<div class="vbadge" id="vbg'+i+'">✓</div>';
+    btn.onclick=(function(idx){return function(){onTap(idx);};})(i);
+    container.appendChild(btn);
+  }
+
+  // 안내 문구
+  if(maxV===1){
+    document.getElementById('v-ins').textContent='1명을 선택하세요';
+    document.getElementById('v-sub').textContent='탭하면 즉시 투표됩니다';
+    document.getElementById('confirm-bar').style.display='none';
+  }else{
+    document.getElementById('v-ins').textContent=maxV+'명을 선택하세요';
+    document.getElementById('v-sub').textContent=maxV+'명 선택 후 확정 버튼을 누르세요';
+    document.getElementById('confirm-bar').style.display='none'; // 처음엔 숨김
+  }
+}
+
+function onTap(idx){
+  if(voted)return;
+  if(curMaxVotes===1){
+    doVote([idx]);
+    return;
+  }
+  // 다중선택 토글
+  var pos=selected.indexOf(idx);
+  if(pos>=0){
+    selected.splice(pos,1);
+  }else{
+    if(selected.length>=curMaxVotes){
+      toast(curMaxVotes+'명까지만 선택할 수 있습니다');return;
+    }
+    selected.push(idx);
+  }
+  updateSelUI();
+}
+
+function updateSelUI(){
+  for(var i=1;i<=curCount;i++){
+    var btn=document.getElementById('vb'+i);
+    var bdg=document.getElementById('vbg'+i);
+    if(!btn)continue;
+    var isSel=selected.indexOf(i)>=0;
+    if(isSel){btn.classList.add('sel');bdg.style.display='flex';}
+    else{btn.classList.remove('sel');bdg.style.display='none';}
+  }
+  var bar=document.getElementById('confirm-bar');
+  var cBtn=document.getElementById('btn-confirm');
+  if(selected.length>0){
+    bar.style.display='block';
+    cBtn.textContent='✓ '+selected.length+'/'+curMaxVotes+'명 선택 — 투표 확정';
+  }else{
+    bar.style.display='none';
+  }
+}
+
+function confirmVote(){
+  if(selected.length!==curMaxVotes){
+    toast(curMaxVotes+'명을 선택해주세요');return;
+  }
+  doVote(selected.slice());
+}
+
+/* ─────────────────────────────────────
+   투표 실행
+───────────────────────────────────── */
+function doVote(choices){
+  if(voted){toast('이미 투표하셨습니다');return;}
+  if(!_cache||!_cache.isOpen){toast('투표가 열려있지 않습니다');return;}
+  voted=true;
+
+  // 버튼 비활성화
+  for(var i=1;i<=curCount;i++){
+    var b=document.getElementById('vb'+i);
+    if(b)b.disabled=true;
+  }
+  document.getElementById('confirm-bar').style.display='none';
+
+  var jv=Object.assign({},(_cache.judgeVoted||{}));
+  var votes=Object.assign({},(_cache.votes||{}));
+  jv[myName]=choices.length===1?choices[0]:choices;
+  choices.forEach(function(c){
+    votes[String(c)]=(parseInt(votes[String(c)])||0)+1;
+  });
+
+  var s=_cache;
+  dbPut({judgeVoted:jv,votes:votes}).then(function(){
+    var names=choices.map(function(c){return s['name'+c]||'참가자 '+c;}).join(', ');
+    document.getElementById('chose-b').textContent=names;
+    _lastHash=stateHash(_cache);
+    setTimeout(function(){showScr('s-done');},300);
+  }).catch(function(e){
+    voted=false;
+    for(var i=1;i<=curCount;i++){var b=document.getElementById('vb'+i);if(b)b.disabled=false;}
+    toast('투표 오류: '+e.message);
+  });
+}
+
+/* ─────────────────────────────────────
+   상태 처리
+───────────────────────────────────── */
+function handleState(s){
+  if(!s)return;
+  correctPw=String(s.pw||correctPw);
+  maxJudge=parseInt(s.maxJudge)||20;
+  var round=parseInt(s.round)||0;
+
+  // 라운드 전환 → 완전 초기화
+  if(round!==lastRound){
+    lastRound=round;
+    voted=false;
+    selected=[];
+    buildButtons(s);
+    var cBtn=document.getElementById('btn-confirm');
+    if(cBtn){cBtn.disabled=false;cBtn.textContent='✓ 투표 확정';}
+    document.getElementById('confirm-bar').style.display='none';
+  }
+
+  var jv=(s.judgeVoted&&typeof s.judgeVoted==='object')?s.judgeVoted:{};
+  if(myName&&jv[myName]) voted=true;
+  if(!myName)return;
+
+  if(voted){
+    var ch=jv[myName];
+    var names='';
+    if(Array.isArray(ch)){
+      names=ch.map(function(c){return s['name'+c]||'참가자 '+c;}).join(', ');
+    }else{
+      names=s['name'+ch]||'참가자 '+ch;
+    }
+    document.getElementById('chose-b').textContent=names;
+    showScr('s-done');
+  }else if(s.isOpen){
+    // 버튼 활성화 복원
+    for(var i=1;i<=curCount;i++){
+      var btn=document.getElementById('vb'+i);
+      if(btn)btn.disabled=false;
+    }
+    showScr('s-vote');
+  }else{
+    showScr('s-wait');
+  }
+}
+
+/* ─────────────────────────────────────
+   초기 로드
+───────────────────────────────────── */
+dbRead().then(function(s){
+  correctPw=String(s.pw||'');
+  maxJudge=parseInt(s.maxJudge)||20;
+  _lastHash=stateHash(s);
+  showScr('s-pw');
+}).catch(function(e){
+  document.getElementById('load-t').innerHTML='❌ 연결 실패: '+e.message+'<br><small>잠시 후 다시 시도해주세요</small>';
+});
+
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden&&myName){
+    _lastHash='';
+    dbRead().then(handleState).catch(function(){});
+  }
+});
+</script>
+</body>
+</html>
